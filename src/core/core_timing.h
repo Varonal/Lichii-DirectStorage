@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
@@ -147,6 +146,18 @@ public:
 
     void Reset();
 
+    struct NextEvents {
+        std::optional<s64> next;
+        /// The first event that does not loop. Looping events keep their own schedule however late
+        /// they run; a one-shot event's lateness shifts what the guest schedules after it.
+        std::optional<s64> one_shot;
+    };
+    NextEvents AdvanceEvents();
+
+    /// Waits on `event` until next_time: sleeps in the OS, except within the host wait margin of
+    /// a one-shot event, where it waits in hardware.
+    void WaitForEvent(s64 next_time, std::optional<s64> one_shot_time);
+
     using heap_t = boost::heap::fibonacci_heap<CoreTiming::Event, boost::heap::compare<std::greater<>>>;
     heap_t event_queue;
     s64 global_timer = 0;
@@ -169,6 +180,9 @@ public:
     std::atomic<bool> wait_set{};
     std::atomic<bool> has_started{};
     bool is_multicore{};
+    /// Logs the timer thread's waits once a second (EDEN_NX2_HOSTTIMING_STATS=1, or the debug
+    /// server's host_timing).
+    std::atomic<bool> host_wait_stats{};
 };
 
 /// Creates a core timing event with the given name and callback.

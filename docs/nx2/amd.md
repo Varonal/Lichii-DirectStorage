@@ -22,7 +22,7 @@ the old way there.
 | Demoted fragments stop writing where the guest's control flow says | Moving demotes to the end of the program over nested returns let helper lanes keep writing; AMD drew a black scene | Nested returns are counted before demotes move | [#127] |
 | Fragment subgroup shuffles | AMD's proprietary driver gets them wrong | Broadcast fallback on that driver | [#273] |
 | Depth-compare samples | Undefined on colour or integer images; AMD returned green | Depth-compare images stay floating point. Binding the null image for depth-compare samples of uncomparable images is proposed in the open PR | [#273]; [#354] (open) |
-| Native FP16 arithmetic | Turned off on AMD as a driver workaround | Turned off, with no override yet. An `EDEN_AMD_FP16=1` switch to keep it for testing is proposed in the open PR | [#378] (open) |
+| Native FP16 arithmetic | Turned off on AMD as a driver workaround | Turned off on every AMD driver. An `EDEN_AMD_FP16=1` test switch was closed unmerged; keeping FP16 needs a driver-version policy backed by DKCR and Ocarina of Time evidence | [#378] (closed) |
 
 Not specific to AMD, but easy to mistake for an AMD bug:
 
@@ -47,13 +47,18 @@ Check these before filing a new one.
 
 ## Settings for AMD users
 
-- Keep the split GPU thread on (`EDEN_NX2_SPLIT=2`, the default in `nx2_switches.txt`) and GPU
-  accuracy below High, which turns the split off. Textures flickering in that setup on an RX 9070
-  XT ([#163]) were fixed by [#425].
+- Keep the split GPU thread on (`EDEN_NX2_SPLIT=2`, the default in `nx2_switches.txt`). It runs
+  at every GPU accuracy (High turned it off before #1765). Textures flickering with the split on an
+  RX 9070 XT ([#163]) were fixed by [#425].
 - Logging at `*:Info` costs CPU time in busy scenes. Use `*:Error` when you compare frame rates
   ([#403]).
 - The first run compiles every shader and can stall for minutes; later runs load the pipeline
   cache.
+- On Windows with 16 GB of RAM, enlarge the page file. GPUs without matrix cores emulate
+  Ocarina's tensor-core shaders, which need gigabytes each to compile, and the game's 14 GiB of
+  guest memory is committed from the start. A small page file makes the driver fail pipelines
+  with `VK_ERROR_OUT_OF_HOST_MEMORY` ([#462]); see
+  [Troubleshoot](../user/Troubleshoot.md#shaders-fail-with-out-of-host-memory-on-windows).
 
 ## Investigating an AMD-only bug
 
@@ -92,3 +97,4 @@ Check these before filing a new one.
 [#403]: https://github.com/zortos293/Lichii/issues/403
 [#425]: https://github.com/zortos293/Lichii/pull/425
 [#432]: https://github.com/zortos293/Lichii/pull/432
+[#462]: https://github.com/zortos293/Lichii/issues/462
